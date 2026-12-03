@@ -1,15 +1,12 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
-const data = JSON.parse(readFileSync(join(process.cwd(), 'public', 'data', 'lpu-building-labels-expanded.json'), 'utf8'))
+import data from '../public/data/lpu-building-labels-expanded.json' with { type: 'json' }
 const directory = data.markers.filter(m => m.status !== 'unidentified' && Number.isFinite(m.latitude) && Number.isFinite(m.longitude)).map(({id,label,name,status}) => ({id,label,name,status}))
 const ids = new Set(directory.map(m => m.id))
 const schema = {type:'OBJECT', properties:{action:{type:'STRING',enum:['locate','route','answer']},message:{type:'STRING'},locationIds:{type:'ARRAY',items:{type:'STRING'}}}, required:['action','message','locationIds']}
 const json = (status, body) => Response.json(body, {status, headers: {'Cache-Control':'no-store'}})
 // Best-effort per-instance cap, not a distributed rate limiter.
 let day = '', calls = 0, busy = false
-export default {
-  async fetch(request) {
+async function handle(request) {
+    if (request.method === 'GET') return json(200, {ok:true, directorySize:directory.length, configured:Boolean(process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_MODEL?.trim())})
     if (request.method !== 'POST') return json(405, {error:'Method not allowed'})
     if (!(request.headers.get('content-type') || '').startsWith('application/json')) return json(415, {error:'JSON required'})
     const key = process.env.GEMINI_API_KEY?.trim()
@@ -40,5 +37,39 @@ export default {
       if((parsed.action==='locate'&&parsed.locationIds.length!==1)||(parsed.action==='route'&&parsed.locationIds.length<1)||(parsed.action==='answer'&&parsed.locationIds.length!==0)) return json(502,{error:'Gemini returned an incomplete request. Try again.'})
       return json(200,{action:parsed.action,message:parsed.message.slice(0,1500),locationIds:parsed.locationIds})
     } catch(error) {console.error('Assistant request failed:',error?.name||'Error');return json(502,{error:'Could not reach Gemini. Check internet and try again.'})} finally {busy=false}
+  }
+
+// Vercel's Node.js request/response handler for Vite projects.
+export default async function handler(req, res) {
+  try {
+    const headers = new Headers()
+    for (const [name, value] of Object.entries(req.headers || {})) {
+      if (value != null) headers.set(name, Array.isArray(value) ? value.join(', ') : String(value))
+    }
+    const method = req.method || 'GET'
+    let raw = ''
+    if (method === 'POST') {
+      if (Number(headers.get('content-length')) > 12000) {
+        return res.status(413).json({error:'Message too large.'})
+      }
+      // Vercel may already have parsed the JSON body.
+      if (req.body !== undefined && req.body !== null) {
+        raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : typeof req.body === 'string' ? req.body : JSON.stringify(req.body)
+      } else {
+        for await (const chunk of req) {
+          raw += chunk.toString()
+          if (raw.length > 12000) return res.status(413).json({error:'Message too large.'})
+        }
+      }
+    }
+    const request = new Request('https://campusnav.invalid/api/campus-ai', {
+      method, headers, ...(method === 'POST' ? {body:raw} : {})
+    })
+    const result = await handle(request)
+    for (const [name, value] of result.headers) res.setHeader(name, value)
+    return res.status(result.status).send(await result.text())
+  } catch (error) {
+    console.error('Campus API handler failed:', error?.name || 'Error')
+    return res.status(500).json({error:'Campus AI server error. Check Vercel runtime logs.'})
   }
 }
