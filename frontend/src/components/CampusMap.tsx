@@ -362,7 +362,8 @@ export default function CampusMap({ dark, mode, onSelect, markers, selectedMarke
         enableDamping
         enableRotate={mode === '3D'}
         enablePan
-        screenSpacePanning
+        // Keep the orbit target on the campus ground plane while dragging.
+        screenSpacePanning={false}
         mouseButtons={{
           LEFT: THREE.MOUSE.PAN,
           MIDDLE: THREE.MOUSE.DOLLY,
@@ -370,6 +371,7 @@ export default function CampusMap({ dark, mode, onSelect, markers, selectedMarke
         }}
         minDistance={50}
         maxDistance={5000}
+        // Polar angle is measured from world-up; stay above the horizon.
         maxPolarAngle={Math.PI / 2.15}
         target={INITIAL_TARGET}
       />
