@@ -1,0 +1,76 @@
+/* Scoped UI polish; map label styles, geometry, controls and routing are unchanged. */
+.campus-shell {
+  --campus-panel: #111b2d;
+  --campus-header: #101827;
+  --campus-border: #27364c;
+  --campus-field: #182438;
+  --campus-hover: rgba(96, 165, 250, .09);
+  --campus-thumb: #43536c;
+  --campus-focus: #60a5fa;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+.campus-shell[data-theme='light'] {
+  --campus-panel: #fff;
+  --campus-header: #fff;
+  --campus-border: #dce4ee;
+  --campus-field: #f4f7fb;
+  --campus-hover: rgba(37, 99, 235, .07);
+  --campus-thumb: #a8b6c9;
+  --campus-focus: #2563eb;
+  color-scheme: light;
+}
+.campus-header {
+  background: var(--campus-header);
+  border-color: var(--campus-border);
+  padding: 12px 18px;
+}
+.campus-logo { box-shadow: 0 4px 14px #2563eb35; }
+.campus-header-status, .campus-theme-button, .campus-mobile-toggle { border-color: var(--campus-border); }
+.campus-theme-button:hover, .campus-mobile-toggle:hover { background: var(--campus-hover); }
+.campus-sidebar {
+  background: var(--campus-panel);
+  border-right: 1px solid var(--campus-border);
+  padding: 18px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--campus-thumb) transparent;
+  overscroll-behavior: contain;
+  max-height: 42dvh;
+}
+.campus-sidebar-heading { margin-bottom: 14px; }
+.campus-tabs, .campus-search { background: var(--campus-field); }
+.campus-selected { background: var(--campus-hover); }
+.campus-sidebar button, .campus-sidebar a, .campus-theme-button, .campus-view-switch button {
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.campus-sidebar button:focus-visible, .campus-sidebar a:focus-visible, .campus-header button:focus-visible, .campus-view-switch button:focus-visible {
+  outline: 2px solid var(--campus-focus);
+  outline-offset: 2px;
+}
+.campus-sidebar button:disabled { cursor: not-allowed; }
+.campus-sidebar *, .campus-map-area section[aria-label='Gemini campus assistant'] * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--campus-thumb) transparent;
+}
+.campus-map-area section[aria-label='Gemini campus assistant'] { color-scheme: dark; --campus-thumb: #43536c; }
+.campus-map-legend { max-width: 180px; }
+.campus-map-legend, .campus-view-switch, .campus-gps { border: 1px solid #64748b40; }
+@media (min-width: 768px) {
+  .campus-sidebar { max-height: none; width: clamp(290px, 24vw, 350px); }
+}
+@media (max-width: 767px) {
+  .campus-header { padding: 9px 12px; }
+  .campus-sidebar { padding: 10px 14px 14px; border-right: 0; border-top: 1px solid var(--campus-border); border-radius: 14px 14px 0 0; }
+  .campus-sidebar-heading { margin-bottom: 10px; }
+  .campus-panel-closed { padding-bottom: 10px; overflow: hidden; }
+  .campus-panel-closed .campus-sidebar-heading { margin-bottom: 0; }
+  .campus-panel-closed .campus-sidebar-content { display: none; }
+  .campus-map-legend { right: 8px; top: 8px; max-width: 145px; padding: 7px 9px; }
+  .campus-legend-description { display: none; }
+  .campus-view-switch { left: 8px; top: 8px; }
+  .campus-view-switch button { padding: 7px 12px; }
+  .campus-gps { left: 8px; padding: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .campus-sidebar button, .campus-sidebar a, .campus-theme-button, .campus-view-switch button { transition: none; }
+}
